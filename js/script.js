@@ -30,214 +30,239 @@ const WEATHER_CODES = {
   99: { label: "Orage avec forte grêle", icon: "⛈️" },
 };
 
-
-
-
 const url = "https://geocoding-api.open-meteo.com/v1/search?name=";
 
-const form = document.getElementById("search-form")
-const city = document.getElementById("city")
-const messageErreur = document.getElementById("message-erreur")
-const loading = document.getElementById("loading")
-const card = document.getElementById("Weather-card")
-const forecastWeatre = document.getElementById("forecast-weather")
-const Btn= document.getElementById("btn")
-let lastCity=""
+const form = document.getElementById("search-form");
+const city = document.getElementById("city");
+const messageErreur = document.getElementById("message-erreur");
+const loading = document.getElementById("loading");
+const card = document.getElementById("Weather-card");
+const forecastWeatre = document.getElementById("forecast-weather");
+const Btn = document.getElementById("btn");
 
-// console.log(card);
+let lastCity = "";
 
-
-async function getData(city) {
+async function getData(cityName) {
   try {
-    const response = await fetch(`${url}${encodeURIComponent(city)}`);
+    const response = await fetch(
+      `${url}${encodeURIComponent(cityName)}&countryCode=MA&language=fr&count=10`
+    );
+
     if (!response.ok) {
       throw new Error(`Response status: ${response.status}`);
     }
-   
+
     const data = await response.json();
-    // console.log(data);
+
     if (!data.results || data.results.length === 0) {
-        card.textContent = "";
-        forecastWeatre.textContent = "";
-      messageErreur.textContent = "Ville introuvable !"
-      return
+      card.textContent = "";
+      forecastWeatre.textContent = "";
+      messageErreur.textContent = "Ville introuvable !";
+      return;
     }
-    const latitude = data.results[0].latitude
-    console.log(latitude);
-    const longitude = data.results[0].longitude
-    console.log(longitude);
 
-    //weather response
-    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&wind_speed_unit=kmh&daily=temperature_2m_min,temperature_2m_max,weather_code&forecast_days=14&timezone=auto`;
-    const weatherResponse = await fetch(`${weatherUrl}`)
+    const latitude = data.results[0].latitude;
+    const longitude = data.results[0].longitude;
+
+    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&wind_speed_unit=kmh&daily=temperature_2m_min,temperature_2m_max,weather_code&forecast_days=7&timezone=auto`;
+
+    const weatherResponse = await fetch(weatherUrl);
+
     if (!weatherResponse.ok) {
-      throw new Error(`Weather status:${weatherResponse.status}`)
+      throw new Error(`Weather status: ${weatherResponse.status}`);
     }
-    //throw new Error("Weather status: 429");
-    //============Test temporaire===============================
-//throw new Error("Weather status: 500");
 
-    const weatherData = await weatherResponse.json()
-    console.log(weatherData.daily);
-    const daily = weatherData.daily
-    const dates = daily.time
-    const minTemp = daily.temperature_2m_min
-    const maxTemp = daily.temperature_2m_max
-    const codes = daily.weather_code
+    const weatherData = await weatherResponse.json();
+
+    // Prévisions des 14 jours
+    const daily = weatherData.daily;
+    const dates = daily.time;
+    const minTemp = daily.temperature_2m_min;
+    const maxTemp = daily.temperature_2m_max;
+    const codes = daily.weather_code;
+
     const weatherObjet = dates.map((date, index) => {
       const dateFormated = new Date(date + "T12:00:00").toLocaleDateString("fr-FR", {
         weekday: "long",
         day: "numeric",
         month: "long"
+      });
 
-      })
       return {
         date: date,
         min: minTemp[index],
         max: maxTemp[index],
         code: codes[index],
-        dateFormatted: dateFormated,
-
-      }
-    })
-    console.log(weatherObjet);
+        dateFormatted: dateFormated
+      };
+    });
 
     forecastWeatre.textContent = "";
 
     const forecastCards = weatherObjet.map((day) => {
       const forecastCard = document.createElement("div");
 
-      forecastCard.classList.add(
-        "bg-blue-300",
-        "rounded-2xl",
-        "shadow-lg",
-        "p-5",
-        "border",
-        "border-gray-200",
-        "text-center",
-        "hover:shadow-xl",
-        "transition",
-        "duration-300"
-      );
+
+      forecastCard.className =
+        "bg-blue-500 rounded-2xl shadow-lg p-5 border-2 border-white text-center text-white hover:shadow-xl transition duration-300";
+
       const weather = WEATHER_CODES[day.code] || {
         icon: "🌡️",
         label: "Donnée indisponible"
       };
-      const description = document.createElement("p")
 
-      description.textContent = `${weather.icon}  ${weather.label}`
-      description.classList.add("text-lg", "mt-3");
-      forecastCard.appendChild(description)
-      const date = document.createElement("p")
-      date.textContent = `Day:${day.dateFormatted}`
-      date.classList.add("text-lg", "font-bold")
-      forecastCard.appendChild(date)
-      const min = document.createElement("p")
-      min.textContent = `Min: ${day.min !== null && day.min !== undefined
-        ? day.min + "°C"
-        : "Donnée indisponible"
-        }`;
-      min.classList.add("text-lg", "font-bold")
-      forecastCard.appendChild(min)
-      const max = document.createElement("p")
-      max.textContent = `Max: ${day.max !== null && day.max !== undefined
-        ? day.max + "°C"
-        : "Donnée indisponible"
-        }`;
-      max.classList.add("text-lg", "font-bold")
-      forecastCard.appendChild(max)
+      const date = document.createElement("p");
+      date.textContent = day.dateFormatted;
+      date.className = "font-bold text-lg capitalize mb-4";
+      forecastCard.appendChild(date);
 
+      const icon = document.createElement("p");
+      icon.textContent = weather.icon;
+      icon.className = "text-5xl mb-3";
+      forecastCard.appendChild(icon);
+
+      const description = document.createElement("p");
+      description.textContent = weather.label;
+      description.className = "text-sm text-blue-100 mb-4";
+      forecastCard.appendChild(description);
+
+      const temperatures = document.createElement("div");
+      temperatures.className = "flex justify-around border-t border-white border-opacity-20 pt-4";
+
+      const min = document.createElement("p");
+      min.textContent = `↓ ${day.min ?? "—"}°C`;
+      min.className = "font-semibold";
+      temperatures.appendChild(min);
+
+      const max = document.createElement("p");
+      max.textContent = `↑ ${day.max ?? "—"}°C`;
+      max.className = "font-semibold";
+      temperatures.appendChild(max);
+
+      forecastCard.appendChild(temperatures);
 
       return forecastCard;
     });
-    forecastCards.forEach(forecastCard => {
-      forecastWeatre.appendChild(forecastCard)
 
+    forecastCards.forEach((forecastCard) => {
+      forecastWeatre.appendChild(forecastCard);
     });
 
+    // Météo actuelle
+    const current = weatherData.current;
+    const temperature = current.temperature_2m;
+    const humidity = current.relative_humidity_2m;
+    const weatherCode = current.weather_code;
+    const windSpeed = current.wind_speed_10m;
 
-    //Meteo actuelle
-    const temperature = weatherData.current.temperature_2m
-    console.log(temperature);
-    const humidity = weatherData.current.relative_humidity_2m
-    console.log(humidity);
-    const weatherCode = weatherData.current.weather_code
-    console.log(weatherCode);
-    card.textContent = "";
-
-
-    const ville = document.createElement("h1")
-    ville.textContent = `${city}`
-    ville.classList.add("text-2xl", "font-bold", "text-center")
-    card.appendChild(ville)
     const weather = WEATHER_CODES[weatherCode] || {
       icon: "🌡️",
       label: "Donnée indisponible"
     };
-    const description = document.createElement("p")
-    description.textContent = `${weather.icon}  ${weather.label}`
-    description.classList.add("text-lg", "mt-3")
-    card.appendChild(description)
-    const windSpeed = weatherData.current.wind_speed_10m
-    console.log(windSpeed);
-    const title = document.createElement("h5")
-    title.textContent = 'Météo actuelle'
-    title.classList.add("text-2xl", "font-bold", "text-center")
-    card.appendChild(title)
-    const parag = document.createElement("p")
-    parag.textContent = `Temperature: ${temperature}°C`
-    parag.classList.add("text-lg", "mt-3")
-    card.appendChild(parag)
-    const humid = document.createElement("p")
-    humid.textContent = ` Humidité :${humidity}%`
-    humid.classList.add("text-lg", "mt-3")
-    card.appendChild(humid)
-    const wind = document.createElement("p")
-    wind.textContent = `Vitesse du vent:${windSpeed}km/h`
-    wind.classList.add("text-lg", "mt-3")
-    card.appendChild(wind)
 
+    card.textContent = "";
 
+    const ville = document.createElement("p");
+    ville.textContent = `📍 ${cityName}`;
+    ville.className = "text-xl font-semibold text-blue-100 mb-5";
+    card.appendChild(ville);
 
+    const title = document.createElement("h2");
+    title.textContent = "Météo actuelle";
+    title.className = "text-2xl font-bold mb-5";
+    card.appendChild(title);
 
+    const icon = document.createElement("p");
+    icon.textContent = weather.icon;
+    icon.className = "text-7xl mb-3";
+    card.appendChild(icon);
+
+    const temp = document.createElement("p");
+    temp.textContent = `${temperature}°C`;
+    temp.className = "text-6xl font-extrabold mb-3";
+    card.appendChild(temp);
+
+    const description = document.createElement("p");
+    description.textContent = weather.label;
+    description.className = "text-xl text-blue-100 mb-8";
+    card.appendChild(description);
+
+    const infos = document.createElement("div");
+    infos.className = "grid grid-cols-1 sm:grid-cols-3 gap-4";
+
+    const humidityInfo = document.createElement("div");
+    humidityInfo.className = "weather-info rounded-xl p-4";
+    humidityInfo.innerHTML = `
+      <p class="text-2xl mb-2">💧</p>
+      <p class="text-sm text-blue-100">Humidité</p>
+      <p class="text-xl font-bold">${humidity}%</p>
+    `;
+
+    const windInfo = document.createElement("div");
+    windInfo.className = "weather-info rounded-xl p-4";
+    windInfo.innerHTML = `
+      <p class="text-2xl mb-2">💨</p>
+      <p class="text-sm text-blue-100">Vent</p>
+      <p class="text-xl font-bold">${windSpeed} km/h</p>
+    `;
+
+    const tempInfo = document.createElement("div");
+    tempInfo.className = "weather-info rounded-xl p-4";
+    tempInfo.innerHTML = `
+      <p class="text-2xl mb-2">🌡️</p>
+      <p class="text-sm text-blue-100">Température</p>
+      <p class="text-xl font-bold">${temperature}°C</p>
+    `;
+
+    infos.append(humidityInfo, windInfo, tempInfo);
+    card.appendChild(infos);
 
   } catch (err) {
     console.error(err.message);
-    if(err.message.includes("429")){
-      messageErreur.textContent =
-  "Limite de requêtes atteinte. Réessayez plus tard"
-      
-    }else if (err.message.includes("fetch")){
-      messageErreur.textContent="Problème de connexion. Vérifiez votre réseau."
-    }
-    else{
-      messageErreur.textContent="Le service météo est indisponible. Réessayez plus tard"
-    }
-    Btn.hidden=false
-  }
-  finally {
-    loading.hidden = true
-  }
 
+    if (err.message.includes("429")) {
+      messageErreur.textContent =
+        "Limite de requêtes atteinte. Réessayez plus tard.";
+    } else if (err instanceof TypeError) {
+      messageErreur.textContent =
+        "Problème de connexion. Vérifiez votre réseau.";
+    } else {
+      messageErreur.textContent =
+        "Le service météo est indisponible. Réessayez plus tard.";
+    }
+
+    Btn.hidden = false;
+
+  } finally {
+    loading.hidden = true;
+  }
 }
 
 form.addEventListener("submit", function (event) {
-  event.preventDefault()
-  const cityName = city.value.trim()
-  if (cityName === "") {
-    messageErreur.textContent = "entrer un ville"
-    return
-  }
-  lastCity=cityName
-  messageErreur.textContent = ""
-  Btn.hidden=true
-  loading.hidden = false
-  getData(cityName)
+  event.preventDefault();
 
-})
-Btn.addEventListener("click",function(){
-  messageErreur.textContent=""
-  Btn.hidden=true
-  loading.hidden=false
-  getData(lastCity)
-})
+  const cityName = city.value.trim();
+
+  if (cityName === "") {
+    messageErreur.textContent = "Entrez une ville.";
+    return;
+  }
+
+  lastCity = cityName;
+  messageErreur.textContent = "";
+  Btn.hidden = true;
+  loading.hidden = false;
+
+  getData(cityName);
+});
+
+
+Btn.addEventListener("click", function () {
+  if (!lastCity) return;
+
+  messageErreur.textContent = "";
+  Btn.hidden = true;
+  loading.hidden = false;
+
+  getData(lastCity);
+});
